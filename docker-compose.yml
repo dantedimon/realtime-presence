@@ -1,0 +1,26 @@
+services:
+  redis:
+    image: redis:7-alpine
+    ports:
+      - '6379:6379'
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  app:
+    build: .
+    environment:
+      - PORT=3000
+      - REDIS_URL=redis://redis:6379
+    ports:
+      - '3000:3000'
+    depends_on:
+      redis:
+        condition: service_healthy
+
+# Scale horizontally to see the Redis adapter fan out across instances:
+#   docker compose up --build --scale app=3
+# (Put a sticky-session load balancer in front of the app instances in a
+#  real deployment; the Redis adapter handles cross-instance broadcast.)
